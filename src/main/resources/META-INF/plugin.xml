@@ -5,8 +5,13 @@
     <vendor>Odoo</vendor>
 
     <depends>com.intellij.modules.platform</depends>
+    <depends>PythonCore</depends>
 
     <extensions defaultExtensionNs="com.intellij">
+        <projectService serviceImplementation="com.odoo.odools.OdooOverrideMarkersService"/>
+        <codeInsight.lineMarkerProvider
+                implementationClass="com.odoo.odools.OdooOverrideLineMarkerProvider"
+                language="Python"/>
         <platform.lsp.serverSupportProvider implementation="com.odoo.odools.OdooLSLspServerSupportProvider"/>
 
         <applicationConfigurable

@@ -15,6 +15,7 @@ import com.intellij.platform.lsp.api.LspServerNotificationsHandler
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.odoo.odools.forms.CrashReportForm
 import com.odoo.odools.params.DisplayCrashNotificationParams
+import com.odoo.odools.params.OverrideMarkersParams
 import com.odoo.odools.params.SetConfigurationParams
 import com.odoo.odools.params.SetPidParams
 import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
@@ -58,6 +59,31 @@ class OdooCustomLsp4jClient(val project: Project, handler: LspServerNotification
         println("Got restartNeeded")
         LspServerManager.getInstance(project)
             .stopAndRestartIfNeeded(OdooLSLspServerSupportProvider::class.java)
+    }
+
+    @Suppress("unused")
+    @JsonNotification($$"$Odoo/overrideMarkers")
+    fun overrideMarkers(params: OverrideMarkersParams) {
+        val uri = params.uri ?: return
+        val service = OdooOverrideMarkersService.getInstance(project)
+        val markers = params.markers.mapNotNull { dto ->
+            val targets = dto.targets.mapNotNull { target ->
+                val targetUri = target.uri ?: return@mapNotNull null
+                OdooOverrideMarkersService.OverrideMarkerTarget(
+                    uri = targetUri,
+                    range = OdooOverrideMarkersService.Range(
+                        start = OdooOverrideMarkersService.Position(target.range.start.line, target.range.start.character),
+                        end = OdooOverrideMarkersService.Position(target.range.end.line, target.range.end.character)
+                    )
+                )
+            }
+            OdooOverrideMarkersService.OverrideMarker(
+                line = dto.line,
+                kind = dto.kind,
+                targets = targets
+            )
+        }
+        service.updateMarkers(uri, markers)
     }
 
     @Suppress("unused")
