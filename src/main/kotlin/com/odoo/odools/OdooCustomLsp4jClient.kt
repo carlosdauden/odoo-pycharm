@@ -29,15 +29,13 @@ class OdooCustomLsp4jClient(val project: Project, handler: LspServerNotification
     @Suppress("unused")
     @JsonNotification($$"$Odoo/setPid")
     fun setPid(pid: SetPidParams){
-        println("Got PID to watch (not implemented feature on PyCharm: $pid")
     }
 
     @Suppress("unused")
     @JsonNotification($$"$Odoo/setConfiguration")
     fun setConfiguration(payload: SetConfigurationParams) {
-        var html = payload.getHtml()
-        var profiles = html.keys.filter { it != "__all__" }.toMutableList()
-        profiles.add("Disabled")
+        val html = payload.getHtml()
+        val profiles = html.keys.filter { it != "__all__" } + "Disabled"
         val statusBar = WindowManager.getInstance().getStatusBar(project)
         val widget = statusBar?.getWidget("OdooLspStatusWidget") as? OdooLspStatusWidget
         widget?.updateListProfiles(profiles)
@@ -47,7 +45,6 @@ class OdooCustomLsp4jClient(val project: Project, handler: LspServerNotification
     @Suppress("unused")
     @JsonNotification($$"$Odoo/loadingStatusUpdate")
     fun loadingStatusUpdate(status: String){
-        println("Got loadingStatusUpdate: $status")
         val statusBar = WindowManager.getInstance().getStatusBar(project)
         val widget = statusBar?.getWidget("OdooLspStatusWidget") as? OdooLspStatusWidget
         widget?.updateStatus(status)
@@ -56,7 +53,6 @@ class OdooCustomLsp4jClient(val project: Project, handler: LspServerNotification
     @Suppress("unused")
     @JsonNotification($$"$Odoo/restartNeeded")
     fun restartNeeded() {
-        println("Got restartNeeded")
         LspServerManager.getInstance(project)
             .stopAndRestartIfNeeded(OdooLSLspServerSupportProvider::class.java)
     }

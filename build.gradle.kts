@@ -43,13 +43,13 @@ dependencies {
 apply(from = "gradle/copyBinary.gradle.kts")
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn("copyTypeshed")
+    dependsOn("copyTypeshed", "copyOdooStubs")
 }
 tasks.buildPlugin {
-    dependsOn("copyTypeshed")
+    dependsOn("copyTypeshed", "copyOdooStubs")
 }
 tasks.named("runIde") {
-    dependsOn("copyTypeshed")
+    dependsOn("copyTypeshed", "copyOdooStubs")
 }
 
 // Configure IntelliJ Platform Gradle Plugin - read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin-extension.html

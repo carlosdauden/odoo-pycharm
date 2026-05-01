@@ -41,6 +41,20 @@ jobs:
           mv additional_stubs/server/additional_stubs/* src/main/resources/additional_stubs/
           rm -rf additional_stubs/server
 
+      - name: Clone Odoo type stubs (v14-18)
+        run: |
+          for version in 14 15 16 17 18; do
+            git clone --depth 1 --branch ${version}.0 \
+              https://github.com/odoo-ide/odoo-stubs.git /tmp/odoo-stubs-${version}
+            mkdir -p src/main/resources/odoo-stubs/${version}
+            cp -r /tmp/odoo-stubs-${version}/odoo-stubs/. \
+              src/main/resources/odoo-stubs/${version}/
+            rm -rf /tmp/odoo-stubs-${version}
+          done
+          mkdir -p src/main/resources/additional_stubs/odoo/odoo
+          cp -r src/main/resources/odoo-stubs/18/. \
+            src/main/resources/additional_stubs/odoo/odoo/
+
       - name: Download language server binaries
         run: |
           VERSION=${{ steps.version.outputs.version }}

@@ -27,8 +27,6 @@ val ODOO_LSP_INSTALLED = Key.create<Boolean>("OdooLS.Installed")
 
 class OdooLSInstallationProjectActivity : ProjectActivity, DumbAware {
     override suspend fun execute(project: Project) {
-        println("Plugin started for project ${project.name}")
-        // Check installation
         val pathToInstallation = OdooLSApplicationSettings.getInstance().state.dataPath
         if (pathToInstallation == null || pathToInstallation.isEmpty()) {
             NotificationGroupManager.getInstance()
@@ -100,7 +98,6 @@ class OdooLSInstallationProjectActivity : ProjectActivity, DumbAware {
                 Files.copy(input, targetPath, StandardCopyOption.REPLACE_EXISTING)
             } catch (e: Exception) {
                 if (!targetPath.exists()) {
-                    //display message notification
                     NotificationGroupManager.getInstance()
                         .getNotificationGroup("OdooLS Notifications")
                         .createNotification(
@@ -111,32 +108,25 @@ class OdooLSInstallationProjectActivity : ProjectActivity, DumbAware {
                         .notify(null)
                 }
             }
-            true
         }
     }
 
     fun getExecutableVersion(executablePath: Path, callback: (String?) -> Unit) {
         ApplicationManager.getApplication().executeOnPooledThread {
+            var result: String? = null
             try {
                 val cmd = GeneralCommandLine(executablePath.toString(), "--version")
                 cmd.charset = StandardCharsets.UTF_8
-
                 val processHandler = CapturingProcessHandler(cmd)
-                val output: ProcessOutput = processHandler.runProcess(5000) // timeout in ms
-
+                val output: ProcessOutput = processHandler.runProcess(5000)
                 if (output.exitCode == 0) {
-                    val regex = Regex("""\b\d+\.\d+\.\d+\b""")
-                    ApplicationManager.getApplication().invokeLater {
-                        callback(regex.find(output.stdout.trim())?.value)
-                    }
-                } else {
-                    System.err.println("Error: ${output.stderr}")
+                    result = Regex("""\b\d+\.\d+\.\d+\b""").find(output.stdout.trim())?.value
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
             ApplicationManager.getApplication().invokeLater {
-                callback(null)
+                callback(result)
             }
         }
     }
@@ -158,24 +148,34 @@ class OdooLSInstallationProjectActivity : ProjectActivity, DumbAware {
 
     fun installedVersionOlder(executablePath: Path, callback: (Boolean) -> Unit) {
         getExecutableVersion(executablePath) { currentVersion ->
-            if (!Files.exists(executablePath)) {
-                callback(true)
-                return@getExecutableVersion
-            }
             if (currentVersion == null) {
                 callback(true)
                 return@getExecutableVersion
             }
-
-            val pluginId = "com.odoo.odools"
-            val plugin = PluginManagerCore.getPlugin(com.intellij.openapi.extensions.PluginId.getId(pluginId))
-            val version = plugin?.version
-            if (version == null) {
-                callback(false)
-                return@getExecutableVersion
-            }
-            callback(compareVersions(currentVersion, version) < 0)
+            val plugin = PluginManagerCore.getPlugin(com.intellij.openapi.extensions.PluginId.getId("com.odoo.odools"))
+            val pluginVersion = plugin?.version ?: return@getExecutableVersion callback(false)
+            callback(compareVersions(currentVersion, pluginVersion) < 0)
         }
+    }
+
+    private fun currentPluginVersion(): String? {
+        return PluginManagerCore.getPlugin(
+            com.intellij.openapi.extensions.PluginId.getId("com.odoo.odools")
+        )?.version
+    }
+
+    fun isAdditionalStubsOutdated(dataPath: String): Boolean {
+        val versionFile = Paths.get(dataPath, "additional_stubs", "plugin_version.txt")
+        if (!versionFile.exists()) return true
+        val installedVersion = versionFile.toFile().readText().trim()
+        return installedVersion != (currentPluginVersion() ?: return false)
+    }
+
+    fun isOdooStubsOutdated(dataPath: String): Boolean {
+        val versionFile = Paths.get(dataPath, "odoo-stubs", "plugin_version.txt")
+        if (!versionFile.exists()) return true
+        val installedVersion = versionFile.toFile().readText().trim()
+        return installedVersion != (currentPluginVersion() ?: return false)
     }
 
     fun isTypeshedOutDated(typeshedPath: Path): Boolean {
@@ -216,15 +216,22 @@ class OdooLSInstallationProjectActivity : ProjectActivity, DumbAware {
                 }
                 copyDirectoryFromResourcesToInstallLocation("typeshed", targetLocation)
             }
-            if (!Files.exists(Paths.get(targetLocation, "additional_stubs"))) {
-                val file = Paths.get(targetLocation, "additional_stubs").toFile()
-                if (file.exists()) {
-                    file.deleteRecursively()
-                }
+            if (isAdditionalStubsOutdated(targetLocation)) {
+                Paths.get(targetLocation, "additional_stubs").toFile().deleteRecursively()
                 copyDirectoryFromResourcesToInstallLocation("additional_stubs", targetLocation)
-
+                currentPluginVersion()?.let { version ->
+                    val versionFile = Paths.get(targetLocation, "additional_stubs", "plugin_version.txt")
+                    Files.writeString(versionFile, version)
+                }
             }
-            println("Installation complete")
+            if (isOdooStubsOutdated(targetLocation)) {
+                Paths.get(targetLocation, "odoo-stubs").toFile().deleteRecursively()
+                copyDirectoryFromResourcesToInstallLocation("odoo-stubs", targetLocation)
+                currentPluginVersion()?.let { version ->
+                    val versionFile = Paths.get(targetLocation, "odoo-stubs", "plugin_version.txt")
+                    Files.writeString(versionFile, version)
+                }
+            }
             callback()
         }
     }

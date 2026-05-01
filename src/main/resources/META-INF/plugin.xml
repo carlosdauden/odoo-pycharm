@@ -28,5 +28,6 @@
         <statusBarWidgetFactory
                 id="OdooLspStatusWidget"
                 implementation="com.odoo.odools.OdooLspStatusWidgetFactory"/>
+        <implicitReferenceProvider implementation="com.odoo.odools.OdooXmlImplicitReferenceProvider"/>
     </extensions>
 </idea-plugin>

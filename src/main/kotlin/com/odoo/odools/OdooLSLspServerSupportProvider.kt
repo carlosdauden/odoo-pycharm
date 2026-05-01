@@ -11,9 +11,6 @@ import com.intellij.platform.lsp.api.customization.*
 import com.intellij.util.system.CpuArch
 import org.eclipse.lsp4j.ConfigurationItem
 
-val osName = System.getProperty("os.name").lowercase()
-val arch = System.getProperty("os.arch").lowercase()
-
 val targetOs = when {
     SystemInfo.isWindows && !CpuArch.isArm64() -> "win32-x64"
     SystemInfo.isWindows && CpuArch.isArm64() -> "win32-arm64"
@@ -21,7 +18,7 @@ val targetOs = when {
     SystemInfo.isLinux && CpuArch.isArm64() -> "linux-arm64"
     SystemInfo.isMac && !CpuArch.isArm64() -> "darwin-x64"
     SystemInfo.isMac && CpuArch.isArm64() -> "darwin-arm64"
-    else -> throw IllegalStateException("Unsupported OS: $osName $arch")
+    else -> throw IllegalStateException("Unsupported OS: ${System.getProperty("os.name")} ${System.getProperty("os.arch")}")
 }
 
 private val HAS_MANIFEST_KEY = Key.create<Boolean>("OdooLS.HasManifest")
@@ -55,8 +52,6 @@ class OdooLsServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(
         val exeName = if (SystemInfo.isWindows) "odoo_ls_server.exe" else "odoo_ls_server"
         val pathToInstallation = OdooLSApplicationSettings.getInstance().state.dataPath;
         val resourcePath = "${pathToInstallation}/$exeName"
-        println(pathToInstallation)
-
         return GeneralCommandLine(resourcePath)
     }
 
